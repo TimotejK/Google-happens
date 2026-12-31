@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F172A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Gugl se zgodi: Slovenija 2026 — Namizna spletna igra</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+  <div id="fx-layer" aria-hidden="true"></div>
+
+  <!-- ========== LOBBY / SETUP SCREEN ========== -->
+  <section id="setup-screen" class="screen active">
+    <div class="setup-bg-orbs" aria-hidden="true">
+      <div class="orb orb-1"></div>
+      <div class="orb orb-2"></div>
+      <div class="orb orb-3"></div>
+    </div>
+
+    <div class="setup-card">
+      <header class="setup-header">
+        <div class="setup-emblem" id="setup-emblem"></div>
+        <div class="setup-title-wrap">
+          <div class="kicker-row">
+            <span class="gdots">
+              <i style="background:#4285F4"></i>
+              <i style="background:#EA4335"></i>
+              <i style="background:#FBBC05"></i>
+              <i style="background:#34A853"></i>
+            </span>
+            <span class="kicker-text">SLOVENIJA 2026 · NAMIZNA IGRA ZA TABLICO</span>
+          </div>
+          <h1>Gugl se zgodi</h1>
+          <p class="setup-sub">Razvrstite Top 100 slovenskih Google iskanj od <strong>#1</strong> (najbolj iskano) do <strong>#100</strong>. Tablico položite na sredino mize!</p>
+        </div>
+      </header>
+
+      <div class="setup-grid">
+        <div class="setup-panel">
+          <div class="panel-label">Število igralcev</div>
+          <div class="count-pills" id="player-count-pills"></div>
+
+          <div class="panel-label" style="margin-top:16px">Imena igralcev (v smeri urinega kazalca)</div>
+          <div class="player-inputs" id="player-inputs"></div>
+        </div>
+
+        <div class="setup-panel setup-options">
+          <div class="panel-label">Cilj za zmago</div>
+          <div class="segmented" id="target-cards-pills">
+            <button type="button" data-target="8">8 kart<small>Hitro</small></button>
+            <button type="button" data-target="10" class="active">10 kart<small>Klasika</small></button>
+            <button type="button" data-target="12">12 kart<small>Maraton</small></button>
+          </div>
+
+          <div class="panel-label" style="margin-top:18px">Pogled na tablici</div>
+          <div class="toggle-list">
+            <label class="toggle-row">
+              <span>
+                <strong>🧭 Način mize</strong>
+                <small>Obrne lestvice in karto proti robu mize</small>
+              </span>
+              <input type="checkbox" id="opt-tabletop" checked />
+              <span class="switch"></span>
+            </label>
+            <label class="toggle-row">
+              <span>
+                <strong>🔊 Zvočni učinki</strong>
+                <small>Zvoki obračanja, pravilnih in zgrešenih potez</small>
+              </span>
+              <input type="checkbox" id="opt-sound" checked />
+              <span class="switch"></span>
+            </label>
+          </div>
+
+          <div class="setup-actions">
+            <button type="button" id="btn-setup-rules" class="btn btn-secondary">📖 Pravila igre</button>
+            <button type="button" id="btn-start-game" class="btn btn-primary">▶ ZAČNI IGRO</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== CIRCULAR TABLETOP ARENA ========== -->
+  <section id="game-screen" class="screen">
+    <div class="table-felt">
+      <div class="table-ring ring-outer" aria-hidden="true"></div>
+      <div class="table-ring ring-mid" aria-hidden="true"></div>
+      <div class="table-ring ring-inner" aria-hidden="true"></div>
+      <div id="turn-glow" class="turn-glow" aria-hidden="true"></div>
+      <div id="turn-beam" class="turn-beam" aria-hidden="true">
+        <div class="beam-line"></div>
+        <div class="beam-chevron"></div>
+      </div>
+    </div>
+
+    <!-- Compact corner controls -->
+    <div class="hud-corner hud-tl">
+      <button type="button" id="btn-new-game" class="hud-btn" title="Nova igra / nastavitve">☰<span>Nova</span></button>
+      <button type="button" id="btn-open-rules" class="hud-btn" title="Pravila igre">📖<span>Pravila</span></button>
+    </div>
+
+    <div class="hud-corner hud-tr">
+      <button type="button" id="btn-toggle-tabletop" class="hud-btn hud-btn-active" title="Preklopi način mize">🧭<span>Miza</span></button>
+      <button type="button" id="btn-toggle-sound" class="hud-btn hud-btn-active" title="Vklopi/izklopi zvok">🔊</button>
+    </div>
+
+    <!-- Circular player seats -->
+    <div id="seats-layer" class="seats-layer"></div>
+
+    <!-- Center deck / active card hub -->
+    <div id="center-hub" class="center-hub">
+      <div id="hub-rotator" class="hub-rotator">
+        <!-- Turn status pill above deck/card -->
+        <div id="hub-status-pill" class="hub-status-pill">
+          <span class="status-dot" id="status-dot"></span>
+          <span id="status-text">Pripravljam igro ...</span>
+        </div>
+
+        <!-- Draw Pile (visible in IDLE_DRAW) -->
+        <button type="button" id="draw-pile" class="draw-pile" aria-label="Povleci novo karto">
+          <div class="deck-stack deck-layer-3"></div>
+          <div class="deck-stack deck-layer-2"></div>
+          <div class="deck-face">
+            <div class="deck-border">
+              <div class="deck-emblem" id="deck-emblem"></div>
+              <div class="deck-title">GUGL SE<br/>ZGODI</div>
+              <div class="deck-pill">SLOVENIJA · 2026</div>
+              <div class="deck-cta">TAPNI KUPČEK</div>
+            </div>
+          </div>
+          <div class="deck-count-badge" id="deck-count-badge">100 kart</div>
+        </button>
+
+        <!-- Active Drawn Card Stage (visible in GUESSING / STEALING / REVEALING) -->
+        <div id="active-card-stage" class="active-card-stage hidden">
+          <div id="active-flip" class="active-flip">
+            <div class="flip-face flip-back" id="active-card-back"></div>
+            <div class="flip-face flip-front" id="active-card-front"></div>
+          </div>
+
+          <div id="hub-feedback" class="hub-feedback hidden"></div>
+
+          <div class="hub-action-row">
+            <button type="button" id="btn-spin-card" class="mini-fab" title="Obrni karto za 90°">↻</button>
+            <button type="button" id="btn-next-action" class="btn-next hidden">Naprej →</button>
+            <button type="button" id="btn-zoom-acting" class="mini-fab mini-fab-wide" title="Odpri povečano lestvico igralca">🔍</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Subtle toast notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </section>
+
+  <!-- ========== TIMELINE INSPECTOR MODAL ========== -->
+  <div id="inspector-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="inspector-title">
+    <div id="inspector-dialog" class="modal-dialog inspector-dialog">
+      <div class="modal-header">
+        <div class="inspector-title-group">
+          <span class="seat-dot-lg" id="inspector-dot"></span>
+          <div>
+            <h2 id="inspector-title">Lestvica</h2>
+            <div class="inspector-sub" id="inspector-sub">0 / 10 kart · od #1 (levo) do #100 (desno)</div>
+          </div>
+        </div>
+        <div class="modal-header-actions">
+          <button type="button" id="btn-inspector-rotate" class="hud-btn hud-btn-light" title="Obrni pogled">↻<span>Obrni</span></button>
+          <button type="button" id="btn-close-inspector" class="btn-close" aria-label="Zapri">✕</button>
+        </div>
+      </div>
+
+      <div id="inspector-active-clue" class="inspector-clue hidden">
+        <span class="clue-label">ISKALNI TERMIN:</span>
+        <strong id="inspector-clue-term"></strong>
+        <span class="clue-hint">Tapni <b>+ VSTAVI</b> na želeno mesto</span>
+      </div>
+
+      <div id="inspector-scroll" class="inspector-scroll"></div>
+    </div>
+  </div>
+
+  <!-- ========== RULES MODAL ========== -->
+  <div id="rules-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rules-modal-title">
+    <div class="modal-dialog rules-dialog">
+      <div class="modal-header">
+        <h2 id="rules-modal-title">📖 Pravila igre · Gugl se zgodi 2026</h2>
+        <button type="button" id="btn-close-rules" class="btn-close" aria-label="Zapri">✕</button>
+      </div>
+      <div class="rules-modal-body">
+        <div class="rm-step">
+          <span class="rm-num">1</span>
+          <div><strong>Cilj igre:</strong> Prvi sestavi svojo lestvico <strong>10 kart</strong> (ali 8/12 po izbiri), razvrščenih od najbolj pogostih slovenskih Google iskanj 2026 (<strong>#1 levo</strong>) do najmanj pogostih (<strong>#100 desno</strong>).</div>
+        </div>
+        <div class="rm-step">
+          <span class="rm-num">2</span>
+          <div><strong>Začetek:</strong> Vsak igralec začne s <strong>3 že urejenimi kartami</strong>.</div>
+        </div>
+        <div class="rm-step">
+          <span class="rm-num">3</span>
+          <div><strong>Vleci karto:</strong> Ko je igralec na vrsti, tapne <strong>kupček na sredini</strong>. Prikaže se iskalni termin z ilustracijo — pravi rang ostane skrit (<code>#???</code>).</div>
+        </div>
+        <div class="rm-step">
+          <span class="rm-num">4</span>
+          <div><strong>Izberi mesto:</strong> Tapni žareči gumb <strong>+</strong> v svoji lestvici (levo, med dvema kartama ali desno). Pri daljši lestvici klikni <strong>🔍</strong> za povečano vstavljanje!</div>
+        </div>
+        <div class="rm-step">
+          <span class="rm-num">5</span>
+          <div><strong>Pravilno ali kraja:</strong> Če imaš prav, se karta razkrije in umesti v tvojo lestvico. Če zgrešiš, rang ostane skrit in lahko <strong>naslednji igralec</strong> poskusi karto ukrasti (ali klikne <em>Naprej →</em>). Če vsi zgrešijo, se rang razkrije in karta gre na odpad.</div>
+        </div>
+        <div class="rm-tip">
+          <strong>Namig za tablico:</strong> Klikni na <em>katero koli</em> lestvico za povečan ogled vseh kart. S tipko <strong>🧭 Miza</strong> v kotu lahko kadarkoli preklopiš med krožnim obračanjem in pokončnim pogledom.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== VICTORY OVERLAY ========== -->
+  <div id="victory-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-dialog victory-dialog">
+      <div class="victory-trophy">🏆</div>
+      <div class="victory-kicker">IMAMO ZMAGOVALCA!</div>
+      <h2 id="victory-winner">Ana</h2>
+      <div class="victory-sub" id="victory-stats"></div>
+      <div id="victory-leaderboard" class="victory-leaderboard"></div>
+      <div class="victory-actions">
+        <button type="button" id="btn-play-again" class="btn btn-primary">↻ Igraj znova (isti igralci)</button>
+        <button type="button" id="btn-back-setup" class="btn btn-secondary">⚙ Nastavitve</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
